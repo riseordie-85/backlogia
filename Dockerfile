@@ -13,15 +13,18 @@ COPY requirements.txt .
 # Install Python dependencies
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Install Nile (Amazon Games client) from GitHub
-# Clone and patch pyproject.toml to fix packaging issues
+# Install Nile (Amazon Games client) from GitHub, pinned to v1.2.0
+# (Nile's newest commits don't install cleanly). Patch pyproject.toml for packaging.
+ARG NILE_REF=1ed408a
 RUN pip install --no-cache-dir pycryptodome zstandard requests protobuf json5 \
-    && git clone --depth 1 https://github.com/imLinguin/nile.git /opt/nile \
+    && git clone https://github.com/imLinguin/nile.git /opt/nile \
     && cd /opt/nile \
-    && sed -i 's/dynamic = \["version"\]/version = "1.1.1"/' pyproject.toml \
-    && echo '[tool.setuptools.packages.find]' >> pyproject.toml \
-    && echo 'include = ["nile*"]' >> pyproject.toml \
-    && pip install --no-cache-dir .
+    && git checkout ${NILE_REF} \
+    && sed -i 's/dynamic = \["version"\]/version = "1.2.0"/' pyproject.toml \
+    && (grep -q '^\[tool.setuptools.packages.find\]' pyproject.toml \
+        || printf '[tool.setuptools.packages.find]\ninclude = ["nile*"]\n' >> pyproject.toml) \
+    && pip install --no-cache-dir . \
+    && nile --version
 
 # Copy application code
 COPY web/ ./web/
