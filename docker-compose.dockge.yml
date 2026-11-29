@@ -1,0 +1,24 @@
+# Backlogia for Dockge (riseordie-85 fork with spreadsheet import)
+#
+# In Dockge: + Compose -> name it "backlogia" -> paste this file -> Deploy.
+# Data (database, settings) lives in ./data next to this file (/opt/stacks/backlogia/data).
+# Update later with Dockge's "Update" button (pulls the newest image).
+
+services:
+  backlogia:
+    image: ghcr.io/riseordie-85/backlogia:latest
+    container_name: backlogia
+    ports:
+      - "5050:5050"
+    volumes:
+      - ./data:/data
+      - ./data/legendary:/root/.config/legendary
+      - ./data/nile:/root/.config/nile
+    environment:
+      - DATABASE_PATH=/data/game_library.db
+      - DEBUG=false
+      - PORT=5050
+      - TZ=America/Denver
+      # Optional login screen:
+      # - ENABLE_AUTH=true
+    restart: unless-stopped

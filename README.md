@@ -96,6 +96,19 @@ Connect your accounts and sync your library with a single click.
 
 ---
 
+## Spreadsheet import (this fork)
+
+Settings → Library Sync → **Import Spreadsheet** imports games from an Excel (.xlsx) or CSV file — handy for stores Backlogia can't sync, like Nintendo and PlayStation.
+
+- Each sheet can be mapped to a store (Nintendo, PlayStation, Xbox, Steam, GOG, …); sheet names like "PlayStation Games" are detected automatically.
+- The only required column is **Title** (or Name). Optional columns: Hours Played, Release Date, Genre, Platform, App ID / Product ID, Last Played, Type, In Library.
+- Duplicate titles in a sheet (e.g. PS4 + PS5 copies) become one game. Re-importing updates games in place.
+- Afterwards, run **Sync Missing Metadata** to pull covers and ratings from IGDB.
+
+`docker-compose.dockge.yml` is a ready-to-paste stack for Dockge using `ghcr.io/riseordie-85/backlogia:latest`.
+
+---
+
 ## Quick Start (Docker)
 
 1. **Create a directory and download config files**

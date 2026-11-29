@@ -52,7 +52,7 @@ def login_page(request: Request, next: str = "/"):
         return RedirectResponse(url="/setup", status_code=303)
 
     return templates.TemplateResponse(
-        "login.html",
+        request, "login.html",
         {"request": request, "next": next, "error": ""},
     )
 
@@ -68,7 +68,7 @@ def auth_login(
     user = verify_user(username, password)
     if user is None:
         return templates.TemplateResponse(
-            "login.html",
+            request, "login.html",
             {"request": request, "next": next, "error": "Invalid username or password"},
             status_code=401,
         )
@@ -90,7 +90,7 @@ def setup_page(request: Request):
         return RedirectResponse(url="/login", status_code=303)
 
     return templates.TemplateResponse(
-        "setup.html",
+        request, "setup.html",
         {"request": request, "error": ""},
     )
 
@@ -117,7 +117,7 @@ def auth_setup(
 
     if error:
         return templates.TemplateResponse(
-            "setup.html",
+            request, "setup.html",
             {"request": request, "error": error},
             status_code=400,
         )

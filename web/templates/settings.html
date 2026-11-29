@@ -638,6 +638,94 @@
             margin-bottom: 12px;
         }
 
+        /* Spreadsheet import */
+        .import-intro, .import-hint {
+            font-size: 0.85rem;
+            color: #999;
+            line-height: 1.5;
+            margin: -4px 0 14px;
+        }
+
+        .import-hint { margin: 14px 0 0; }
+
+        .import-preview {
+            margin-top: 16px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            padding: 18px;
+        }
+
+        .import-sheet {
+            display: grid;
+            grid-template-columns: auto 1fr 170px;
+            gap: 14px;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .import-sheet:first-child { padding-top: 0; }
+        .import-sheet.disabled { opacity: 0.45; }
+
+        .import-sheet input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #667eea;
+        }
+
+        .import-sheet-name {
+            font-weight: 600;
+            color: #e4e4e4;
+        }
+
+        .import-sheet-meta {
+            font-size: 0.78rem;
+            color: #888;
+            margin-top: 3px;
+            line-height: 1.45;
+        }
+
+        .import-sheet select {
+            width: 100%;
+            padding: 9px 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.06);
+            color: #e4e4e4;
+            font-size: 0.9rem;
+        }
+
+        .import-sheet select option { background: #1a1a2e; }
+
+        .import-options {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin: 16px 0;
+            font-size: 0.85rem;
+            color: #ccc;
+        }
+
+        .import-options label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .import-options input { accent-color: #667eea; }
+
+        .import-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        @media (max-width: 600px) {
+            .import-sheet { grid-template-columns: auto 1fr; }
+            .import-sheet select { grid-column: 1 / -1; }
+        }
+
         /* Status Messages */
         .status-message {
             border-radius: 8px;
@@ -1059,6 +1147,35 @@
                             <small>Import from local folders</small>
                         </div>
                     </button>
+                </div>
+            </div>
+
+            <div class="sync-section" id="import-section">
+                <div class="sync-section-title">Import from Spreadsheet</div>
+                <p class="import-intro">For stores Backlogia can't sync (Nintendo, PlayStation…) or any list you keep yourself. Upload an Excel (.xlsx) or CSV file with a <strong>Title</strong> column — each sheet can go to a different store. Optional columns like Hours Played, Release Date, Genre, Platform and App ID are picked up too.</p>
+                <div class="sync-grid">
+                    <button class="sync-btn" type="button" onclick="document.getElementById('import-file').click()">
+                        <div class="icon"><img src="/static/images/spreadsheet-96.png" alt="Spreadsheet"></div>
+                        <div class="text">
+                            <span>Import Spreadsheet</span>
+                            <small id="import-file-label">Choose an .xlsx or .csv file</small>
+                        </div>
+                    </button>
+                </div>
+                <input type="file" id="import-file" accept=".xlsx,.xlsm,.csv,.tsv,.txt" hidden onchange="previewImport(this)">
+
+                <div id="import-preview" class="import-preview" hidden>
+                    <div class="import-sheets" id="import-sheets"></div>
+                    <div class="import-options">
+                        <label><input type="checkbox" id="import-skip-non-games" checked> Skip apps, demos and extras (when the sheet has a Type column)</label>
+                        <label><input type="checkbox" id="import-skip-not-owned" checked> Skip rows marked as not in your library</label>
+                        <label><input type="checkbox" id="import-remove-missing"> Mark previously imported games that aren't in this file as removed</label>
+                    </div>
+                    <div class="import-actions">
+                        <button type="button" class="btn btn-primary" id="import-run-btn" onclick="runImport()">Import selected sheets</button>
+                        <button type="button" class="btn btn-secondary" onclick="cancelImport()">Cancel</button>
+                    </div>
+                    <p class="import-hint">Covers, ratings and descriptions come from IGDB — after importing, run <strong>Sync Missing Metadata</strong> below.</p>
                 </div>
             </div>
 
@@ -1913,6 +2030,101 @@ LOCAL_GAMES_DIR_2=/another/path/to/games</pre>
                 btn.innerHTML = originalContent;
                 showStatus('Network error: ' + error.message, 'error');
             });
+        }
+
+        // Spreadsheet import
+        let importFile = null;
+
+        function escapeHtml(s) {
+            return String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+        }
+
+        function cancelImport() {
+            importFile = null;
+            document.getElementById('import-file').value = '';
+            document.getElementById('import-file-label').textContent = 'Choose an .xlsx or .csv file';
+            document.getElementById('import-preview').hidden = true;
+        }
+
+        function previewImport(input) {
+            const file = input.files[0];
+            if (!file) return;
+            importFile = file;
+            const label = document.getElementById('import-file-label');
+            label.textContent = 'Reading ' + file.name + '…';
+
+            const fd = new FormData();
+            fd.append('file', file);
+            fetch('/api/import/spreadsheet/preview', { method: 'POST', body: fd })
+                .then(r => r.json().then(d => ({ ok: r.ok, d })))
+                .then(({ ok, d }) => {
+                    if (!ok) throw new Error(d.detail || 'Could not read file');
+                    label.textContent = file.name;
+                    renderImportSheets(d);
+                })
+                .catch(err => {
+                    cancelImport();
+                    showStatus(err.message, 'error');
+                });
+        }
+
+        function renderImportSheets(data) {
+            const wrap = document.getElementById('import-sheets');
+            const storeOptions = Object.entries(data.stores);
+            wrap.innerHTML = data.sheets.map((s, i) => {
+                const meta = s.importable
+                    ? `${s.rows} rows · ${s.unique_titles} unique titles` +
+                      (s.detected_columns.length ? ` · also reads ${s.detected_columns.join(', ')}` : '') +
+                      `<br>${s.sample_titles.map(escapeHtml).join(' · ')}${s.unique_titles > s.sample_titles.length ? ' …' : ''}`
+                    : 'No Title / Name column found — skipped';
+                const options = storeOptions.map(([value, label]) =>
+                    `<option value="${value}" ${value === s.suggested_store ? 'selected' : ''}>${escapeHtml(label)}</option>`).join('');
+                return `<div class="import-sheet ${s.importable ? '' : 'disabled'}" data-sheet="${escapeHtml(s.name)}">
+                    <input type="checkbox" ${s.importable ? 'checked' : 'disabled'} aria-label="Import ${escapeHtml(s.name)}">
+                    <div>
+                        <div class="import-sheet-name">${escapeHtml(s.name)}</div>
+                        <div class="import-sheet-meta">${meta}</div>
+                    </div>
+                    <select ${s.importable ? '' : 'disabled'} aria-label="Store for ${escapeHtml(s.name)}">${options}</select>
+                </div>`;
+            }).join('');
+            document.getElementById('import-preview').hidden = false;
+        }
+
+        function runImport() {
+            if (!importFile) return;
+            const mapping = {};
+            document.querySelectorAll('#import-sheets .import-sheet').forEach(row => {
+                const cb = row.querySelector('input[type="checkbox"]');
+                if (cb && cb.checked) mapping[row.dataset.sheet] = row.querySelector('select').value;
+            });
+            if (!Object.keys(mapping).length) {
+                showStatus('Pick at least one sheet to import', 'error');
+                return;
+            }
+            const btn = document.getElementById('import-run-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Importing…';
+
+            const fd = new FormData();
+            fd.append('file', importFile);
+            fd.append('mapping', JSON.stringify(mapping));
+            fd.append('skip_non_games', document.getElementById('import-skip-non-games').checked);
+            fd.append('skip_not_owned', document.getElementById('import-skip-not-owned').checked);
+            fd.append('remove_missing', document.getElementById('import-remove-missing').checked);
+
+            fetch('/api/import/spreadsheet', { method: 'POST', body: fd })
+                .then(r => r.json().then(d => ({ ok: r.ok, d })))
+                .then(({ ok, d }) => {
+                    if (!ok) throw new Error(d.detail || 'Import failed');
+                    showStatus(d.message + ' — now run "Sync Missing Metadata" to fetch covers.', 'success');
+                    cancelImport();
+                })
+                .catch(err => showStatus(err.message, 'error'))
+                .finally(() => {
+                    btn.disabled = false;
+                    btn.textContent = 'Import selected sheets';
+                });
         }
 
         // Sync IGDB (async with job tracking)

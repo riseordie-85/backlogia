@@ -232,7 +232,7 @@ def library(
     genre_counts = dict(sorted(genre_counts.items(), key=lambda x: (-x[1], x[0].lower())))
 
     return templates.TemplateResponse(
-        "index.html",
+        request, "index.html",
         {
             "request": request,
             "games": grouped_games,
@@ -304,7 +304,7 @@ def game_detail(request: Request, game_id: int, conn: sqlite3.Connection = Depen
             primary_game = g
 
     return templates.TemplateResponse(
-        "game_detail.html",
+        request, "game_detail.html",
         {
             "request": request,
             "game": primary_game,
@@ -355,7 +355,7 @@ def hidden_games(
     games = cursor.fetchall()
 
     return templates.TemplateResponse(
-        "hidden_games.html",
+        request, "hidden_games.html",
         {
             "request": request,
             "games": games,
@@ -387,7 +387,7 @@ def removed_games(
     games = cursor.fetchall()
 
     return templates.TemplateResponse(
-        "removed_games.html",
+        request, "removed_games.html",
         {
             "request": request,
             "games": games,

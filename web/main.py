@@ -27,6 +27,7 @@ from .routes.library import router as library_router
 from .routes.discover import router as discover_router
 from .routes.settings import router as settings_router
 from .routes.jobs import router as jobs_router
+from .routes.spreadsheet_import import router as spreadsheet_import_router
 
 
 def init_database():
@@ -107,3 +108,4 @@ app.include_router(auth_router)
 app.include_router(app_auth_router)
 app.include_router(collections_router)
 app.include_router(jobs_router)
+app.include_router(spreadsheet_import_router)

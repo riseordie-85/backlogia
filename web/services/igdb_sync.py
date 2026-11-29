@@ -231,6 +231,10 @@ class IGDBClient:
             r"\s*-\s*Demo$",
             r"\s*Demo$",
             r"\s*\[.*?\]",  # Remove bracketed content
+            # Console edition suffixes (from imported Nintendo/PlayStation/Xbox lists)
+            r"\s*[-–—:+]?\s*Nintendo Switch(?:\s*2)? Edition.*$",
+            r"\s*[-–—:]?\s*PS[45] Edition$",
+            r"\s*for (?:Xbox|Nintendo Switch|PS[45])$",
             r"™",
             r"®",
             r"©",

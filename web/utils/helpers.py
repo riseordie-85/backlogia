@@ -35,10 +35,44 @@ def parse_json_field(value):
         return []
 
 
+def _imported_store_url(store, extra_data):
+    """Store link for games imported from a spreadsheet (uses the sheet's link if any)."""
+    try:
+        data = json.loads(extra_data) if isinstance(extra_data, str) else (extra_data or {})
+    except (json.JSONDecodeError, TypeError):
+        return None
+    if data.get("source") != "spreadsheet":
+        return None
+    if data.get("store_url"):
+        return data["store_url"]
+    rows = data.get("rows") or []
+    name = None
+    for row in rows:
+        for key in ("Title", "Name", "Game"):
+            if row.get(key):
+                name = str(row[key])
+                break
+        if name:
+            break
+    if not name:
+        return None
+    q = quote(name)
+    if store == "nintendo":
+        return f"https://www.nintendo.com/us/search/#q={q}"
+    if store == "playstation":
+        return f"https://store.playstation.com/en-us/search/{q}"
+    if store == "xbox":
+        return f"https://www.xbox.com/en-US/search/results?q={q}"
+    return None
+
+
 def get_store_url(store, store_id, extra_data=None):
     """Generate the store URL for a game."""
     if not store_id:
         return None
+
+    if str(store_id).startswith("xl-") or store in ("nintendo", "playstation", "other"):
+        return _imported_store_url(store, extra_data)
 
     if store == "steam":
         return f"https://store.steampowered.com/app/{store_id}"
