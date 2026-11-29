@@ -172,7 +172,7 @@
 
 .gl-modal {
     width: 100%;
-    max-width: 620px;
+    max-width: 680px;
     max-height: 80vh;
     display: flex;
     flex-direction: column;
@@ -225,6 +225,112 @@
 .gl-search:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.25); }
 
 .gl-results { overflow-y: auto; padding: 8px; flex: 1; }
+
+.gl-filter-row { display: flex; align-items: flex-start; gap: 12px; margin-top: 12px; }
+
+.gl-genres {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-height: 132px;
+    overflow-y: auto;
+}
+
+.gl-chip {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.04);
+    color: #c9c9de;
+    font-size: 0.8rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.gl-chip span { font-size: 0.7rem; color: #7d7d9a; }
+.gl-chip:hover { border-color: rgba(255, 255, 255, 0.3); color: #fff; }
+.gl-chip.on { background: #667eea; border-color: #667eea; color: #fff; }
+.gl-chip.on span { color: rgba(255, 255, 255, 0.8); }
+.gl-chip.clear { color: #ff9aa4; border-color: rgba(255, 120, 130, 0.35); }
+.gl-chip.more { color: #a5b4ff; border-style: dashed; }
+.gl-chip-note { font-size: 0.78rem; color: #7d7d9a; padding: 6px 0; }
+
+.gl-sort {
+    flex-shrink: 0;
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.gl-sort button {
+    border: none;
+    background: none;
+    color: #9a9ab5;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.gl-sort button.on { background: rgba(255, 255, 255, 0.12); color: #fff; }
+
+.gl-total { font-size: 0.75rem; color: #7d7d9a; padding: 4px 8px 6px; }
+
+.gl-more {
+    display: block;
+    width: calc(100% - 16px);
+    margin: 8px;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px dashed rgba(255, 255, 255, 0.18);
+    background: none;
+    color: #a5b4ff;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.gl-more:hover { background: rgba(102, 126, 234, 0.1); }
+
+.gl-result-meta { display: flex; align-items: center; gap: 8px; margin-top: 4px; min-width: 0; }
+.gl-result-meta .gl-result-stores { margin-top: 0; flex-shrink: 0; }
+
+.gl-rating {
+    flex-shrink: 0;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #b8f5d8;
+    background: rgba(52, 211, 153, 0.15);
+    border-radius: 5px;
+    padding: 1px 6px;
+}
+
+.gl-result-genres {
+    font-size: 0.72rem;
+    color: #7d7d9a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
+.gl-result-genres span + span::before { content: " · "; color: #55557a; }
+.gl-result-genres .hit { color: #a5b4ff; }
+
+@media (max-width: 560px) {
+    .gl-filter-row { flex-direction: column; align-items: stretch; }
+    .gl-sort { align-self: flex-start; }
+}
 
 .gl-empty {
     padding: 34px 16px;

@@ -316,31 +316,78 @@ def _merge_same_titles(grouped):
     return [merged[k] for k in order]
 
 
+@router.get("/api/library/genres", tags=["Games"])
+def api_library_genres(conn: sqlite3.Connection = Depends(get_db)):
+    """Genres in the library with how many games have each, most common first."""
+    cursor = conn.cursor()
+    cursor.execute(
+        "SELECT COALESCE(genres_override, genres) FROM games "
+        "WHERE COALESCE(genres_override, genres) IS NOT NULL" + EXCLUDE_HIDDEN_FILTER
+    )
+    counts = {}
+    for (raw,) in cursor.fetchall():
+        try:
+            items = json.loads(raw) if raw else []
+        except (json.JSONDecodeError, TypeError):
+            continue
+        for g in set(str(x).strip() for x in items if x):
+            counts[g] = counts.get(g, 0) + 1
+    ordered = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0].lower()))
+    return {"genres": [{"name": k, "count": v} for k, v in ordered]}
+
+
 @router.get("/api/library/search", tags=["Games"])
 def api_library_search(
     q: str = Query(default="", max_length=200),
+    genre: list[str] = Query(default=[]),
+    sort: str = Query(default="name", pattern="^(name|rating)$"),
     collection_id: int = 0,
-    limit: int = Query(default=30, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=40, ge=1, le=100),
     conn: sqlite3.Connection = Depends(get_db),
 ):
-    """Search the library by name; results are grouped across stores like the library page."""
+    """Search the library by name and/or genre; results are grouped across stores like the library page.
+
+    With several genres, a game must have all of them.
+    """
     q = q.strip()
-    if not q:
-        return {"results": []}
+    genres = [g.strip() for g in genre if g and g.strip()]
+    if not q and not genres:
+        return {"results": [], "total": 0}
+
+    where, params = [], []
+    if q:
+        where.append("name LIKE ? ESCAPE '\\'")
+        params.append(f"%{escape_like(q)}%")
+    for g in genres:
+        where.append("LOWER(COALESCE(genres_override, genres)) LIKE ? ESCAPE '\\'")
+        params.append(f'%"{escape_like(g.lower())}"%')
+
     cursor = conn.cursor()
     cursor.execute(
-        "SELECT * FROM games WHERE name LIKE ? ESCAPE '\\'" + EXCLUDE_HIDDEN_FILTER +
-        " ORDER BY CASE WHEN name LIKE ? ESCAPE '\\' THEN 0 ELSE 1 END, name COLLATE NOCASE LIMIT 400",
-        (f"%{escape_like(q)}%", f"{escape_like(q)}%"),
+        "SELECT * FROM games WHERE " + " AND ".join(where) + EXCLUDE_HIDDEN_FILTER +
+        " ORDER BY name COLLATE NOCASE",
+        params,
     )
     grouped = _merge_same_titles(group_games_by_igdb(cursor.fetchall()))
 
-    def rank(g):
+    def rating_of(g):
+        p = g["primary"]
+        return p.get("total_rating") or p.get("average_rating") or p.get("igdb_rating") or p.get("aggregated_rating")
+
+    ql = q.lower()
+
+    def sort_key(g):
         name = (g["primary"].get("name") or "").lower()
-        ql = q.lower()
-        return (0 if name == ql else 1 if name.startswith(ql) else 2, name)
-    grouped.sort(key=rank)
-    grouped = grouped[:limit]
+        match = (0 if name == ql else 1 if name.startswith(ql) else 2) if q else 0
+        if sort == "rating":
+            r = rating_of(g)
+            return (match, r is None, -(r or 0), name)
+        return (match, name)
+
+    grouped.sort(key=sort_key)
+    total = len(grouped)
+    grouped = grouped[offset:offset + limit]
 
     all_ids = [gid for g in grouped for gid in g["game_ids"]]
     memberships = get_memberships(conn, all_ids) if all_ids else {}
@@ -350,12 +397,19 @@ def api_library_search(
         cids = set()
         for gid in g["game_ids"]:
             cids |= memberships.get(gid, set())
+        try:
+            game_genres = json.loads(p.get("genres_override") or p.get("genres") or "[]")
+        except (json.JSONDecodeError, TypeError):
+            game_genres = []
+        rating = rating_of(g)
         results.append({
             "game_ids": g["game_ids"],
             "name": p.get("name"),
             "cover": p.get("cover_url_override") or p.get("igdb_cover_url") or p.get("cover_image"),
             "stores": g["stores"],
+            "genres": game_genres[:4],
+            "rating": round(rating) if rating else None,
             "in_collection": bool(collection_id) and collection_id in cids,
             "collection_ids": sorted(cids),
         })
-    return {"results": results}
+    return {"results": results, "total": total, "offset": offset}

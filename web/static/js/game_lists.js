@@ -229,6 +229,9 @@
 
     // ---------------------------------------------------------------- picker
     let pickerEl, pickerOpts, pickerChanged = false, searchTimer, searchSeq = 0;
+    let pickerGenres = new Set(), pickerSort = 'name', pickerOffset = 0, genresLoaded = false, showAllGenres = false;
+    const GENRES_SHOWN = 10;
+    const PAGE = 40;
 
     function buildPicker() {
         pickerEl = document.createElement('div');
@@ -244,19 +247,82 @@
                         <button type="button" class="gl-close" aria-label="Close">&times;</button>
                     </div>
                     <input type="search" class="gl-search" id="gl-search" placeholder="Search your library…" autocomplete="off">
+                    <div class="gl-filter-row">
+                        <div class="gl-genres" id="gl-genres" role="group" aria-label="Filter by genre"></div>
+                        <div class="gl-sort" role="group" aria-label="Sort results">
+                            <button type="button" data-sort="name" class="on" aria-pressed="true">A–Z</button>
+                            <button type="button" data-sort="rating" aria-pressed="false">Top rated</button>
+                        </div>
+                    </div>
                 </div>
-                <div class="gl-results" id="gl-results"><div class="gl-empty">Start typing to find a game.</div></div>
+                <div class="gl-results" id="gl-results"><div class="gl-empty">Search by name or pick a genre.</div></div>
                 <div class="gl-modal-foot"><span id="gl-count"></span><button type="button" class="gl-done-btn">Done</button></div>
             </div>`;
         document.body.appendChild(pickerEl);
         pickerEl.addEventListener('click', e => {
             if (e.target === pickerEl || e.target.closest('.gl-close') || e.target.closest('.gl-done-btn')) closePicker();
         });
-        pickerEl.querySelector('#gl-search').addEventListener('input', e => {
+        pickerEl.querySelector('#gl-search').addEventListener('input', () => {
             clearTimeout(searchTimer);
-            searchTimer = setTimeout(() => runSearch(e.target.value), 180);
+            searchTimer = setTimeout(() => runSearch(), 180);
         });
         pickerEl.querySelector('#gl-results').addEventListener('click', onPickerResultClick);
+        pickerEl.querySelector('#gl-genres').addEventListener('click', e => {
+            const chip = e.target.closest('.gl-chip');
+            if (!chip) return;
+            if (chip.dataset.toggle) {
+                showAllGenres = !showAllGenres;
+                renderChips();
+                return;
+            }
+            if (chip.dataset.clear) {
+                pickerGenres.clear();
+            } else {
+                const g = chip.dataset.genre;
+                pickerGenres.has(g) ? pickerGenres.delete(g) : pickerGenres.add(g);
+            }
+            renderChips();
+            runSearch();
+        });
+        pickerEl.querySelector('.gl-sort').addEventListener('click', e => {
+            const b = e.target.closest('[data-sort]');
+            if (!b || b.dataset.sort === pickerSort) return;
+            pickerSort = b.dataset.sort;
+            pickerEl.querySelectorAll('.gl-sort button').forEach(x => {
+                const on = x.dataset.sort === pickerSort;
+                x.classList.toggle('on', on);
+                x.setAttribute('aria-pressed', String(on));
+            });
+            runSearch();
+        });
+    }
+
+    let allGenres = [];
+    async function loadGenres() {
+        if (genresLoaded) return;
+        try {
+            allGenres = (await api('/api/library/genres')).genres;
+            genresLoaded = true;
+        } catch (e) { allGenres = []; }
+        renderChips();
+    }
+
+    function renderChips() {
+        const wrap = pickerEl.querySelector('#gl-genres');
+        if (!allGenres.length) {
+            wrap.innerHTML = genresLoaded ? '<span class="gl-chip-note">No genres yet — run Sync Missing Metadata</span>' : '';
+            return;
+        }
+        // Selected genres first so they stay visible, then most common
+        const ordered = [...allGenres].sort((a, b) => (pickerGenres.has(b.name) - pickerGenres.has(a.name)));
+        const limit = Math.max(GENRES_SHOWN, pickerGenres.size);
+        const shown = showAllGenres ? ordered : ordered.slice(0, limit);
+        const hidden = ordered.length - shown.length;
+        wrap.innerHTML =
+            (pickerGenres.size ? '<button type="button" class="gl-chip clear" data-clear="1">✕ Clear</button>' : '') +
+            shown.map(g => `<button type="button" class="gl-chip ${pickerGenres.has(g.name) ? 'on' : ''}" data-genre="${esc(g.name)}" aria-pressed="${pickerGenres.has(g.name)}">${esc(g.name)}<span>${g.count}</span></button>`).join('') +
+            (hidden > 0 ? `<button type="button" class="gl-chip more" data-toggle="1">+${hidden} more</button>` : '') +
+            (showAllGenres && ordered.length > limit ? '<button type="button" class="gl-chip more" data-toggle="1">Fewer</button>' : '');
     }
 
     function openPicker(opts) {
@@ -268,7 +334,11 @@
         pickerEl.querySelector('#gl-count').textContent = '';
         const input = pickerEl.querySelector('#gl-search');
         input.value = '';
-        pickerEl.querySelector('#gl-results').innerHTML = '<div class="gl-empty">Start typing to find a game.</div>';
+        pickerGenres.clear();
+        showAllGenres = false;
+        renderChips();
+        loadGenres();
+        pickerEl.querySelector('#gl-results').innerHTML = '<div class="gl-empty">Search by name or pick a genre.</div>';
         pickerEl.classList.add('open');
         document.body.style.overflow = 'hidden';
         setTimeout(() => input.focus(), 30);
@@ -281,30 +351,55 @@
         if (pickerChanged && pickerOpts && pickerOpts.onClose) pickerOpts.onClose();
     }
 
-    async function runSearch(q) {
+    function resultRow(r) {
+        const done = pickerOpts.status ? isInStatus(r.collection_ids, pickerOpts.status) : r.in_collection;
+        const stores = [...new Set(r.stores)].map(s => `<img src="/static/images/${STORE_ICONS[s] || 'spreadsheet-96.png'}" alt="${esc(s)}" title="${esc(s)}">`).join('');
+        const genres = (r.genres || []).map(g => `<span class="${pickerGenres.has(g) ? 'hit' : ''}">${esc(g)}</span>`).join('');
+        return `<div class="gl-result" data-ids="${r.game_ids.join(',')}">
+            ${r.cover ? `<img class="gl-thumb" src="${esc(r.cover)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=&quot;gl-thumb&quot;>🎮</div>'">` : '<div class="gl-thumb">🎮</div>'}
+            <div class="gl-result-info">
+                <div class="gl-result-name">${esc(r.name)}</div>
+                <div class="gl-result-meta">
+                    <span class="gl-result-stores">${stores}</span>
+                    ${r.rating ? `<span class="gl-rating" title="IGDB rating">${r.rating}</span>` : ''}
+                    ${genres ? `<span class="gl-result-genres">${genres}</span>` : ''}
+                </div>
+            </div>
+            <button type="button" class="gl-add ${done ? 'done' : ''}"><span class="t-add">Add</span><span class="t-done">Added ✓</span><span class="t-remove">Remove</span></button>
+        </div>`;
+    }
+
+    async function runSearch(append) {
         const seq = ++searchSeq;
         const results = pickerEl.querySelector('#gl-results');
-        if (!q.trim()) {
-            results.innerHTML = '<div class="gl-empty">Start typing to find a game.</div>';
+        const q = pickerEl.querySelector('#gl-search').value.trim();
+        if (!q && !pickerGenres.size) {
+            results.innerHTML = '<div class="gl-empty">Search by name or pick a genre.</div>';
             return;
         }
+        if (!append) pickerOffset = 0;
+        const params = new URLSearchParams({ q, sort: pickerSort, collection_id: pickerOpts.collectionId || 0, offset: pickerOffset, limit: PAGE });
+        pickerGenres.forEach(g => params.append('genre', g));
         try {
-            const cid = pickerOpts.collectionId || 0;
-            const data = await api(`/api/library/search?q=${encodeURIComponent(q)}&collection_id=${cid}`);
+            const data = await api('/api/library/search?' + params.toString());
             if (seq !== searchSeq) return;
-            if (!data.results.length) {
-                results.innerHTML = `<div class="gl-empty">No games in your library match “${esc(q)}”.</div>`;
+            if (!data.results.length && !append) {
+                const what = [q ? `“${esc(q)}”` : '', pickerGenres.size ? [...pickerGenres].map(esc).join(' + ') : ''].filter(Boolean).join(' in ');
+                results.innerHTML = `<div class="gl-empty">No games in your library match ${what}.</div>`;
                 return;
             }
-            results.innerHTML = data.results.map(r => {
-                const done = pickerOpts.status ? isInStatus(r.collection_ids, pickerOpts.status) : r.in_collection;
-                const stores = [...new Set(r.stores)].map(s => `<img src="/static/images/${STORE_ICONS[s] || 'spreadsheet-96.png'}" alt="${esc(s)}" title="${esc(s)}">`).join('');
-                return `<div class="gl-result" data-ids="${r.game_ids.join(',')}">
-                    ${r.cover ? `<img class="gl-thumb" src="${esc(r.cover)}" alt="" loading="lazy">` : '<div class="gl-thumb">🎮</div>'}
-                    <div class="gl-result-info"><div class="gl-result-name">${esc(r.name)}</div><div class="gl-result-stores">${stores}</div></div>
-                    <button type="button" class="gl-add ${done ? 'done' : ''}"><span class="t-add">Add</span><span class="t-done">Added ✓</span><span class="t-remove">Remove</span></button>
-                </div>`;
-            }).join('');
+            const rows = data.results.map(resultRow).join('');
+            results.querySelector('.gl-more')?.remove();
+            if (append) {
+                results.insertAdjacentHTML('beforeend', rows);
+            } else {
+                results.innerHTML = `<div class="gl-total">${data.total} game${data.total === 1 ? '' : 's'}</div>` + rows;
+                results.scrollTop = 0;
+            }
+            pickerOffset = data.offset + data.results.length;
+            if (pickerOffset < data.total) {
+                results.insertAdjacentHTML('beforeend', `<button type="button" class="gl-more">Show more (${data.total - pickerOffset} left)</button>`);
+            }
         } catch (e) {
             if (seq === searchSeq) results.innerHTML = `<div class="gl-empty">${esc(e.message)}</div>`;
         }
@@ -316,6 +411,11 @@
     }
 
     async function onPickerResultClick(e) {
+        if (e.target.closest('.gl-more')) {
+            e.target.closest('.gl-more').textContent = 'Loading…';
+            runSearch(true);
+            return;
+        }
         const btn = e.target.closest('.gl-add');
         if (!btn) return;
         const row = btn.closest('.gl-result');
