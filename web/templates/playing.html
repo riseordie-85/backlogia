@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Playing - Backlogia</title>
+    <link rel="icon" type="image/x-icon" href="/static/favicons/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="/static/favicons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/static/favicons/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/static/favicons/apple-touch-icon.png">
+    <link rel="manifest" href="/static/favicons/site.webmanifest">
+    <meta name="theme-color" content="#1a1a2e">
+    <link rel="stylesheet" href="/static/css/game_lists.css">
+    <script>
+        function coverFail(img, cls) {
+            const d = document.createElement('div');
+            d.className = cls;
+            d.textContent = '🎮';
+            img.replaceWith(d);
+            const bg = d.closest('.now-card')?.querySelector('.now-bg');
+            if (bg) bg.remove();
+        }
+    </script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #e4e4e4;
+        }
+
+        /* Top Navigation Bar (matches the other pages) */
+        .top-nav {
+            background: rgba(13, 13, 26, 0.95);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 15px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+        .nav-brand {
+            font-size: 1.5rem; font-weight: 700;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+            text-decoration: none; display: flex; align-items: center; gap: 10px;
+        }
+        .nav-brand img { height: 32px; width: 32px; }
+        .nav-links { display: flex; gap: 30px; align-items: center; }
+        .nav-link { color: #888; text-decoration: none; font-size: 0.95rem; transition: color 0.2s; padding: 8px 0; }
+        .nav-link:hover { color: #667eea; }
+        .nav-link.active { color: #667eea; border-bottom: 2px solid #667eea; }
+        .nav-link.random {
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+        }
+
+        .container { max-width: 1400px; margin: 0 auto; padding: 28px 20px 60px; }
+
+        /* Page header */
+        .page-head {
+            display: flex; align-items: flex-end; justify-content: space-between;
+            gap: 20px; flex-wrap: wrap; margin-bottom: 26px;
+        }
+        .page-title { font-size: 2.1rem; font-weight: 800; color: #fff; letter-spacing: -0.02em; }
+        .page-sub { color: #8a8aa8; margin-top: 6px; font-size: 0.95rem; }
+        .stat-pills { display: flex; gap: 10px; flex-wrap: wrap; }
+        .stat-pill {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 8px 14px; border-radius: 999px;
+            background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 0.85rem; color: #bbb; text-decoration: none;
+        }
+        .stat-pill strong { color: #fff; font-size: 1rem; }
+        .stat-pill .dot { width: 9px; height: 9px; border-radius: 50%; }
+        .stat-pill:hover { border-color: rgba(255, 255, 255, 0.2); }
+
+        .lists-btn {
+            background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #ccc; padding: 8px 14px; border-radius: 999px; cursor: pointer; font-size: 0.85rem;
+        }
+        .lists-btn:hover { color: #fff; border-color: rgba(255, 255, 255, 0.25); }
+
+        /* Section */
+        .shelf { margin-bottom: 44px; }
+        .shelf-head {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 14px; margin-bottom: 16px; flex-wrap: wrap;
+        }
+        .shelf-title {
+            display: flex; align-items: center; gap: 12px;
+            font-size: 1.35rem; font-weight: 700; color: #fff;
+        }
+        .shelf-icon {
+            width: 34px; height: 34px; border-radius: 10px;
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+        .shelf-icon svg { width: 17px; height: 17px; }
+        .shelf.playing .shelf-icon { background: rgba(52, 211, 153, 0.16); color: var(--gl-playing); }
+        .shelf.queue .shelf-icon { background: rgba(139, 156, 255, 0.16); color: var(--gl-queue); }
+        .shelf.completed .shelf-icon { background: rgba(245, 185, 66, 0.16); color: var(--gl-completed); }
+        .shelf-count {
+            font-size: 0.8rem; font-weight: 600; color: #8a8aa8;
+            background: rgba(255, 255, 255, 0.06); padding: 3px 9px; border-radius: 999px;
+        }
+        .shelf-link { font-size: 0.8rem; color: #8a8aa8; text-decoration: none; font-weight: 400; }
+        .shelf-link:hover { color: #a5b4ff; }
+        .shelf-tools { display: flex; gap: 10px; align-items: center; }
+        .shelf-add {
+            display: inline-flex; align-items: center; gap: 7px;
+            padding: 8px 14px; border-radius: 8px; cursor: pointer;
+            background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #ddd; font-size: 0.88rem; font-weight: 600;
+        }
+        .shelf-add svg { width: 14px; height: 14px; }
+        .shelf-add:hover { background: rgba(102, 126, 234, 0.2); border-color: rgba(102, 126, 234, 0.6); color: #fff; }
+
+        .shelf-empty {
+            border: 1.5px dashed rgba(255, 255, 255, 0.12); border-radius: 14px;
+            padding: 30px 20px; text-align: center; color: #8a8aa8; font-size: 0.92rem;
+        }
+        .shelf-empty button { margin-top: 12px; }
+
+        /* Now Playing — wide hero cards */
+        .now-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 18px; }
+        .now-card {
+            position: relative; display: flex; gap: 18px; padding: 16px;
+            border-radius: 16px; overflow: hidden; min-height: 196px;
+            background: #15162b; border: 1px solid rgba(52, 211, 153, 0.22);
+            box-shadow: 0 12px 34px rgba(0, 0, 0, 0.35);
+        }
+        .now-bg {
+            position: absolute; inset: 0; background-size: cover; background-position: center;
+            filter: blur(26px) saturate(1.3); opacity: 0.38; transform: scale(1.25);
+        }
+        .now-card::after {
+            content: ""; position: absolute; inset: 0;
+            background: linear-gradient(100deg, rgba(14, 15, 32, 0.55) 0%, rgba(14, 15, 32, 0.9) 70%);
+        }
+        .now-card > *:not(.now-bg) { position: relative; z-index: 1; }
+        .now-cover {
+            width: 112px; aspect-ratio: 2/3; border-radius: 10px; object-fit: cover; flex-shrink: 0;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.5); background: linear-gradient(135deg, #2a2a4a, #1a1a3e);
+            display: flex; align-items: center; justify-content: center; font-size: 2rem;
+        }
+        .now-body { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+        .now-label {
+            font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+            color: var(--gl-playing); display: flex; align-items: center; gap: 6px;
+        }
+        .now-label .pulse {
+            width: 7px; height: 7px; border-radius: 50%; background: var(--gl-playing);
+            box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.6); animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 70% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); } 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); } }
+        @media (prefers-reduced-motion: reduce) { .now-label .pulse { animation: none; } }
+        .now-title {
+            font-size: 1.25rem; font-weight: 800; color: #fff; margin: 6px 0 8px; line-height: 1.25;
+            text-decoration: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+        }
+        .now-title:hover { text-decoration: underline; }
+        .now-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: #a3a3c2; font-size: 0.82rem; }
+        .store-row { display: flex; gap: 4px; }
+        .store-row img { width: 18px; height: 18px; border-radius: 4px; }
+        .now-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 14px; flex-wrap: wrap; }
+        .act {
+            display: inline-flex; align-items: center; gap: 7px;
+            padding: 8px 13px; border-radius: 8px; cursor: pointer; font-size: 0.84rem; font-weight: 600;
+            border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.07); color: #e4e4e4;
+            transition: background 0.15s, border-color 0.15s, transform 0.12s;
+        }
+        .act svg { width: 14px; height: 14px; }
+        .act:hover { transform: translateY(-1px); border-color: rgba(255, 255, 255, 0.3); }
+        .act.finish { background: var(--gl-completed); border-color: var(--gl-completed); color: #2a1d00; }
+        .act.finish:hover { filter: brightness(1.08); }
+        .act.start { background: var(--gl-playing); border-color: var(--gl-playing); color: #0b1a14; }
+        .act.ghost { background: transparent; }
+        .act.icon-only { padding: 8px 10px; }
+        .act[disabled] { opacity: 0.5; cursor: wait; }
+
+        /* Up Next — numbered cover row */
+        .queue-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 18px; }
+        .q-card {
+            position: relative; background: rgba(255, 255, 255, 0.05); border-radius: 12px; overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .q-card:hover { transform: translateY(-4px); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35); }
+        .q-cover-wrap { position: relative; }
+        .q-cover {
+            width: 100%; aspect-ratio: 2/3; object-fit: cover; display: block;
+            background: linear-gradient(135deg, #2a2a4a, #1a1a3e);
+        }
+        .q-placeholder { display: flex !important; align-items: center; justify-content: center; font-size: 2.4rem; }
+        .q-num {
+            position: absolute; top: 9px; left: 9px; z-index: 2;
+            min-width: 28px; height: 28px; padding: 0 8px; border-radius: 999px;
+            background: rgba(10, 10, 24, 0.85); border: 1px solid rgba(139, 156, 255, 0.5);
+            color: #c9d1ff; font-weight: 800; font-size: 0.8rem;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .q-overlay {
+            position: absolute; inset: auto 0 0 0; z-index: 2;
+            display: flex; gap: 6px; justify-content: center; padding: 30px 8px 10px;
+            background: linear-gradient(to top, rgba(8, 8, 20, 0.95), transparent);
+            opacity: 0; transition: opacity 0.18s;
+        }
+        .q-card:hover .q-overlay, .q-card:focus-within .q-overlay { opacity: 1; }
+        @media (hover: none) { .q-overlay { opacity: 1; } }
+        .q-info { padding: 10px 12px 12px; }
+        .q-title {
+            font-size: 0.9rem; font-weight: 600; color: #eee; text-decoration: none;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3;
+        }
+        .q-title:hover { color: #fff; text-decoration: underline; }
+        .q-info .store-row { margin-top: 7px; }
+        .q-info .store-row img { width: 15px; height: 15px; }
+
+        /* Completed — compact trophy shelf */
+        .done-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 14px; }
+        .d-card { position: relative; text-decoration: none; color: inherit; }
+        .d-cover-wrap { position: relative; border-radius: 10px; overflow: hidden; }
+        .d-cover {
+            width: 100%; aspect-ratio: 2/3; object-fit: cover; display: block;
+            background: linear-gradient(135deg, #2a2a4a, #1a1a3e); transition: transform 0.25s;
+        }
+        .d-card:hover .d-cover { transform: scale(1.04); }
+        .d-check {
+            position: absolute; top: 7px; right: 7px; width: 22px; height: 22px; border-radius: 50%;
+            background: var(--gl-completed); color: #2a1d00;
+            display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+        }
+        .d-check svg { width: 12px; height: 12px; }
+        .d-title { font-size: 0.8rem; color: #ddd; margin-top: 7px; line-height: 1.3;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .d-date { font-size: 0.72rem; color: #7b7b98; margin-top: 2px; }
+        .d-menu {
+            position: absolute; top: 7px; left: 7px; z-index: 2; opacity: 0; transition: opacity 0.15s;
+        }
+        .d-card:hover .d-menu, .d-card:focus-within .d-menu { opacity: 1; }
+        @media (hover: none) { .d-menu { opacity: 1; } }
+        .d-menu .act { padding: 5px 8px; font-size: 0.72rem; background: rgba(10, 10, 24, 0.85); }
+
+        /* Setup panel */
+        .setup {
+            display: none; margin-bottom: 30px; padding: 20px; border-radius: 14px;
+            background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .setup.open { display: block; }
+        .setup h3 { font-size: 1rem; color: #fff; margin-bottom: 4px; }
+        .setup p { font-size: 0.85rem; color: #8a8aa8; margin-bottom: 16px; }
+        .setup-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+        .setup label { display: block; font-size: 0.78rem; color: #aaa; margin-bottom: 6px; font-weight: 600; }
+        .setup select {
+            width: 100%; padding: 10px 12px; border-radius: 8px; font-size: 0.9rem;
+            background: rgba(255, 255, 255, 0.06); color: #eee; border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        .setup select option { background: #1a1a2e; }
+        .setup-actions { margin-top: 16px; display: flex; gap: 10px; }
+
+        @media (max-width: 768px) {
+            .top-nav { padding: 15px 20px; }
+            .nav-links { gap: 15px; }
+            .page-title { font-size: 1.7rem; }
+            .now-grid { grid-template-columns: 1fr; }
+            .now-cover { width: 92px; }
+            .queue-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 12px; }
+            .done-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+            .setup-row { grid-template-columns: 1fr; }
+        }
+    </style>
+    <style>
+        /* Compact, swipeable nav on phones */
+        @media (max-width: 640px) {
+            .top-nav { gap: 14px; padding-left: 14px !important; padding-right: 0 !important; }
+            .nav-brand { font-size: 0 !important; gap: 0 !important; flex-shrink: 0; }
+            .nav-links {
+                flex: 1; min-width: 0; justify-content: flex-start; gap: 20px !important;
+                overflow-x: auto; white-space: nowrap; scrollbar-width: none; padding-right: 16px;
+                -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+                mask-image: linear-gradient(to right, #000 85%, transparent);
+            }
+            .nav-links::-webkit-scrollbar { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="top-nav">
+        <a href="/" class="nav-brand"><img src="/static/favicons/Backlogia_logo.png" alt="Backlogia logo">Backlogia</a>
+        <div class="nav-links">
+            <a href="/" class="nav-link">Discover</a>
+            <a href="/library" class="nav-link">Library</a>
+            <a href="/playing" class="nav-link active">Playing</a>
+            <a href="/collections" class="nav-link">Collections</a>
+            <a href="/random" class="nav-link random">Random</a>
+            <a href="/settings" class="nav-link">Settings</a>
+        </div>
+    </nav>
+
+    {% set store_icons = {'steam': 'steam-100.png', 'epic': 'epic-100.png', 'gog': 'gog-48.png', 'itch': 'itch-90.png', 'humble': 'humble-96.png', 'battlenet': 'battlenet-100.png', 'amazon': 'amazon-120.png', 'ea': 'ea-256.png', 'xbox': 'xbox-100.png', 'ubisoft': 'ubisoft-96.png', 'local': 'local-96.png', 'nintendo': 'nintendo-96.png', 'playstation': 'playstation-96.png', 'other': 'spreadsheet-96.png'} %}
+    {% set icon_play %}<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.52.85l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>{% endset %}
+    {% set icon_queue %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h11M4 12h11M4 18h7"/><path d="M17 15l3 3-3 3"/></svg>{% endset %}
+    {% set icon_check %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5 10-11"/></svg>{% endset %}
+    {% set icon_plus %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>{% endset %}
+    {% set icon_x %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>{% endset %}
+    {% set icons = {'playing': icon_play, 'queue': icon_queue, 'completed': icon_check} %}
+
+    {% macro cover_of(g) -%}{{ g.primary.cover_url_override or g.primary.igdb_cover_url or g.primary.cover_image or '' }}{%- endmacro %}
+    {% macro stores_of(g) -%}
+        <div class="store-row">{% for s in g.stores|unique %}<img src="/static/images/{{ store_icons.get(s, 'spreadsheet-96.png') }}" alt="{{ s }}" title="{{ s|capitalize }}">{% endfor %}</div>
+    {%- endmacro %}
+    {% macro nice_date(d) -%}
+        {%- if d %}{% set parts = d[:10].split('-') %}{% set months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'] %}{{ months[parts[1]|int - 1] }} {{ parts[2]|int }}, {{ parts[0] }}{% endif -%}
+    {%- endmacro %}
+
+    <div class="container">
+        <div class="page-head">
+            <div>
+                <h1 class="page-title">Playing</h1>
+                <p class="page-sub">What you're in the middle of, what's next, and what you've beaten.</p>
+            </div>
+            <div class="stat-pills">
+                {% for sec in sections %}
+                <a class="stat-pill" href="#{{ sec.status }}"><span class="dot" style="background: var(--gl-{{ sec.status }})"></span><strong>{{ sec.games|length }}</strong> {{ sec.label }}</a>
+                {% endfor %}
+                <button class="lists-btn" type="button" onclick="toggleSetup()">⚙ Lists</button>
+            </div>
+        </div>
+
+        <div class="setup {% if not status_map.playing or not status_map.queue or not status_map.completed %}open{% endif %}" id="setup">
+            <h3>Choose a collection for each list</h3>
+            <p>Collections named “Currently Playing”, “Queue” and “Completed” are picked automatically. Moving a game to one list takes it out of the other two.</p>
+            <div class="setup-row">
+                {% for sec in sections %}
+                <div>
+                    <label for="map-{{ sec.status }}">{{ sec.label }}</label>
+                    <select id="map-{{ sec.status }}" data-status="{{ sec.status }}">
+                        <option value="">— None —</option>
+                        {% for c in collections %}
+                        <option value="{{ c.id }}" {% if sec.collection and sec.collection.id == c.id %}selected{% endif %}>{{ c.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="setup-actions">
+                <button class="act start" type="button" onclick="saveMapping(this)">Save</button>
+                <button class="act ghost" type="button" onclick="createMissing(this)">Create missing collections</button>
+            </div>
+        </div>
+
+        {% for sec in sections %}
+        <section class="shelf {{ sec.status }}" id="{{ sec.status }}">
+            <div class="shelf-head">
+                <h2 class="shelf-title">
+                    <span class="shelf-icon">{{ icons[sec.status] }}</span>
+                    {{ sec.label }}
+                    <span class="shelf-count">{{ sec.games|length }}</span>
+                    {% if sec.collection %}<a class="shelf-link" href="/collection/{{ sec.collection.id }}">{{ sec.collection.name }} →</a>{% endif %}
+                </h2>
+                {% if sec.collection %}
+                <div class="shelf-tools">
+                    <button class="shelf-add" type="button" onclick="addTo('{{ sec.status }}', {{ sec.label|tojson|forceescape }})">{{ icon_plus }} Add games</button>
+                </div>
+                {% endif %}
+            </div>
+
+            {% if not sec.collection %}
+            <div class="shelf-empty">No collection is set for {{ sec.label }} yet — pick one under <strong>⚙ Lists</strong>.</div>
+
+            {% elif not sec.games %}
+            <div class="shelf-empty">
+                {% if sec.status == 'playing' %}Nothing on the go right now.{% elif sec.status == 'queue' %}Your queue is empty.{% else %}No finished games yet — you'll get there.{% endif %}
+                <br><button class="shelf-add" type="button" onclick="addTo('{{ sec.status }}', {{ sec.label|tojson|forceescape }})">{{ icon_plus }} Add games</button>
+            </div>
+
+            {% elif sec.status == 'playing' %}
+            <div class="now-grid">
+                {% for g in sec.games %}
+                {% set cover = cover_of(g) %}
+                <article class="now-card" data-game-ids="{{ g.game_ids|join(',') }}">
+                    {% if cover %}<div class="now-bg" style="background-image:url('{{ cover }}')"></div>{% endif %}
+                    <a href="/game/{{ g.game_ids[0] }}" tabindex="-1">
+                        {% if cover %}<img class="now-cover" src="{{ cover }}" alt="" loading="lazy" onerror="coverFail(this, 'now-cover')">{% else %}<div class="now-cover">🎮</div>{% endif %}
+                    </a>
+                    <div class="now-body">
+                        <div class="now-label"><span class="pulse"></span>Now playing</div>
+                        <a class="now-title" href="/game/{{ g.game_ids[0] }}">{{ g.primary.name }}</a>
+                        <div class="now-meta">
+                            {{ stores_of(g) }}
+                            {% if g.added_at %}<span>Since {{ nice_date(g.added_at) }}</span>{% endif %}
+                            {% if g.playtime %}<span>· {{ '%.1f'|format(g.playtime) }} h played</span>{% endif %}
+                        </div>
+                        <div class="now-actions">
+                            <button class="act finish" type="button" data-move="completed">{{ icon_check }} Finished</button>
+                            <button class="act" type="button" data-move="queue">{{ icon_queue }} Back to Up Next</button>
+                            <button class="act ghost icon-only" type="button" data-move="" title="Remove from Now Playing" aria-label="Remove from Now Playing">{{ icon_x }}</button>
+                        </div>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+
+            {% elif sec.status == 'queue' %}
+            <div class="queue-grid">
+                {% for g in sec.games %}
+                {% set cover = cover_of(g) %}
+                <article class="q-card" data-game-ids="{{ g.game_ids|join(',') }}">
+                    <div class="q-cover-wrap">
+                        <span class="q-num">{{ loop.index }}</span>
+                        <a href="/game/{{ g.game_ids[0] }}" tabindex="-1">
+                            {% if cover %}<img class="q-cover" src="{{ cover }}" alt="" loading="lazy" onerror="coverFail(this, 'q-cover q-placeholder')">{% else %}<div class="q-cover q-placeholder">🎮</div>{% endif %}
+                        </a>
+                        <div class="q-overlay">
+                            <button class="act start" type="button" data-move="playing">{{ icon_play }} Play</button>
+                            <button class="act icon-only" type="button" data-move="completed" title="Mark completed" aria-label="Mark completed">{{ icon_check }}</button>
+                            <button class="act icon-only" type="button" data-move="" title="Remove from Up Next" aria-label="Remove from Up Next">{{ icon_x }}</button>
+                        </div>
+                    </div>
+                    <div class="q-info">
+                        <a class="q-title" href="/game/{{ g.game_ids[0] }}">{{ g.primary.name }}</a>
+                        {{ stores_of(g) }}
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+
+            {% else %}
+            <div class="done-grid">
+                {% for g in sec.games %}
+                {% set cover = cover_of(g) %}
+                <article class="d-card" data-game-ids="{{ g.game_ids|join(',') }}">
+                    <div class="d-cover-wrap">
+                        <a href="/game/{{ g.game_ids[0] }}" tabindex="-1">
+                            {% if cover %}<img class="d-cover" src="{{ cover }}" alt="" loading="lazy" onerror="coverFail(this, 'd-cover q-placeholder')">{% else %}<div class="d-cover q-placeholder">🎮</div>{% endif %}
+                        </a>
+                        <span class="d-check">{{ icon_check }}</span>
+                        <div class="d-menu"><button class="act" type="button" data-move="playing" title="Play again">{{ icon_play }} Replay</button></div>
+                    </div>
+                    <a class="d-title" href="/game/{{ g.game_ids[0] }}" style="text-decoration:none;color:inherit">{{ g.primary.name }}</a>
+                    {% if g.added_at %}<div class="d-date">{{ nice_date(g.added_at) }}</div>{% endif %}
+                </article>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </section>
+        {% endfor %}
+    </div>
+
+    {% include '_footer.html' %}
+
+    <script>window.GL_STATUSES = {{ status_map|tojson }};</script>
+    <script src="/static/js/game_lists.js"></script>
+    <script>
+        const LABELS = { playing: 'Now Playing', queue: 'Up Next', completed: 'Completed' };
+
+        // Show a message that survives the reload after a change
+        const pending = sessionStorage.getItem('gl-toast');
+        if (pending) { sessionStorage.removeItem('gl-toast'); setTimeout(() => GameLists.toast(pending), 150); }
+
+        function reloadWith(msg) {
+            sessionStorage.setItem('gl-toast', msg);
+            location.reload();
+        }
+
+        document.addEventListener('click', async e => {
+            const btn = e.target.closest('[data-move]');
+            if (!btn) return;
+            e.preventDefault();
+            const card = btn.closest('[data-game-ids]');
+            const ids = card.dataset.gameIds.split(',').map(Number);
+            const status = btn.dataset.move || null;
+            const name = card.querySelector('.now-title, .q-title, .d-title')?.textContent.trim() || 'Game';
+            btn.disabled = true;
+            try {
+                const res = await fetch('/api/games/status', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ game_ids: ids, status })
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || 'Could not update');
+                card.style.transition = 'opacity .25s, transform .25s';
+                card.style.opacity = '0';
+                card.style.transform = 'scale(.96)';
+                setTimeout(() => reloadWith(status ? `${name} → ${LABELS[status]}` : `${name} removed`), 220);
+            } catch (err) {
+                btn.disabled = false;
+                GameLists.toast(err.message, true);
+            }
+        });
+
+        function addTo(status, label) {
+            GameLists.openPicker({
+                status,
+                title: 'Add to ' + label,
+                subtitle: 'Search your whole library',
+                onClose: () => reloadWith('Updated ' + label)
+            });
+        }
+
+        function toggleSetup() {
+            document.getElementById('setup').classList.toggle('open');
+        }
+
+        async function saveMapping(btn) {
+            const body = {};
+            document.querySelectorAll('.setup select').forEach(s => { body[s.dataset.status] = s.value ? Number(s.value) : null; });
+            btn.disabled = true;
+            try {
+                const res = await fetch('/api/status-collections', {
+                    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || 'Could not save');
+                reloadWith('Lists saved');
+            } catch (err) {
+                btn.disabled = false;
+                GameLists.toast(err.message, true);
+            }
+        }
+
+        async function createMissing(btn) {
+            const names = { playing: 'Currently Playing', queue: 'Queue', completed: 'Completed' };
+            btn.disabled = true;
+            try {
+                const body = {};
+                for (const s of document.querySelectorAll('.setup select')) {
+                    let id = s.value ? Number(s.value) : null;
+                    if (!id) {
+                        const res = await fetch('/api/collections', {
+                            method: 'POST', headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ name: names[s.dataset.status] })
+                        });
+                        id = (await res.json()).id;
+                    }
+                    body[s.dataset.status] = id;
+                }
+                await fetch('/api/status-collections', {
+                    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+                });
+                reloadWith('Lists ready');
+            } catch (err) {
+                btn.disabled = false;
+                GameLists.toast(err.message, true);
+            }
+        }
+    </script>
+</body>
+</html>

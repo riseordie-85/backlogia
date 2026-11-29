@@ -1,0 +1,358 @@
+/* game_lists.css — quick status buttons, collection menu and "Add games" picker */
+
+:root {
+    --gl-playing: #34d399;
+    --gl-queue: #8b9cff;
+    --gl-completed: #f5b942;
+    --gl-surface: #1c1d33;
+    --gl-border: rgba(255, 255, 255, 0.1);
+}
+
+/* ---------- Quick bar on game covers ---------- */
+.gl-cover-host { position: relative; }
+
+.gl-quick-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    padding: 28px 8px 10px;
+    background: linear-gradient(to top, rgba(8, 8, 20, 0.92) 0%, rgba(8, 8, 20, 0.6) 55%, transparent 100%);
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    pointer-events: none;
+    z-index: 3;
+}
+
+.game-card:hover .gl-quick-bar,
+.game-card:focus-within .gl-quick-bar,
+.gl-quick-bar.gl-open {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+}
+
+@media (hover: none) {
+    .gl-quick-bar { opacity: 1; transform: none; pointer-events: auto; padding-top: 18px; }
+}
+
+.select-mode .gl-quick-bar,
+.select-mode .gl-badge { display: none !important; }
+
+.gl-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(20, 20, 38, 0.85);
+    color: #e4e4e4;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: transform 0.12s, background 0.15s, border-color 0.15s, color 0.15s;
+    backdrop-filter: blur(6px);
+}
+
+.gl-btn svg { width: 16px; height: 16px; }
+.gl-btn:hover { transform: scale(1.1); border-color: rgba(255, 255, 255, 0.5); }
+.gl-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.gl-btn[disabled] { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+.gl-btn.playing.active { background: var(--gl-playing); border-color: var(--gl-playing); color: #0b1a14; }
+.gl-btn.queue.active { background: var(--gl-queue); border-color: var(--gl-queue); color: #10122a; }
+.gl-btn.completed.active { background: var(--gl-completed); border-color: var(--gl-completed); color: #2a1d00; }
+.gl-btn.playing:not(.active):hover { color: var(--gl-playing); }
+.gl-btn.queue:not(.active):hover { color: var(--gl-queue); }
+.gl-btn.completed:not(.active):hover { color: var(--gl-completed); }
+
+/* Status badge shown on the cover when a game is in one of the three lists */
+.gl-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px 4px 7px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+}
+
+.gl-badge svg { width: 11px; height: 11px; }
+.gl-badge.playing { background: var(--gl-playing); color: #0b1a14; }
+.gl-badge.queue { background: var(--gl-queue); color: #10122a; }
+.gl-badge.completed { background: var(--gl-completed); color: #2a1d00; }
+
+/* ---------- Collections popover ---------- */
+.gl-menu {
+    position: fixed;
+    z-index: 2000;
+    min-width: 230px;
+    max-width: 290px;
+    max-height: 360px;
+    overflow-y: auto;
+    background: var(--gl-surface);
+    border: 1px solid var(--gl-border);
+    border-radius: 12px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+    padding: 6px;
+    display: none;
+}
+
+.gl-menu.open { display: block; }
+
+.gl-menu-title {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #8a8aa8;
+    padding: 8px 10px 6px;
+}
+
+.gl-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 9px 10px;
+    border: none;
+    background: none;
+    color: #e4e4e4;
+    font-size: 0.9rem;
+    text-align: left;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.gl-menu-item:hover, .gl-menu-item:focus-visible { background: rgba(255, 255, 255, 0.08); outline: none; }
+
+.gl-check {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.gl-menu-item.checked .gl-check { background: #667eea; border-color: #667eea; }
+.gl-menu-item.checked .gl-check::after { content: "✓"; font-size: 0.7rem; color: #fff; font-weight: 700; }
+.gl-menu-item .gl-dot { width: 8px; height: 8px; border-radius: 50%; margin-left: auto; }
+.gl-menu-sep { height: 1px; background: var(--gl-border); margin: 6px 4px; }
+.gl-menu-new { color: #a5b4ff; }
+
+/* ---------- Add games picker ---------- */
+.gl-modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1500;
+    background: rgba(5, 5, 15, 0.78);
+    backdrop-filter: blur(4px);
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 8vh 16px 16px;
+}
+
+.gl-modal-overlay.open { display: flex; }
+
+.gl-modal {
+    width: 100%;
+    max-width: 620px;
+    max-height: 80vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--gl-surface);
+    border: 1px solid var(--gl-border);
+    border-radius: 16px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+    overflow: hidden;
+}
+
+.gl-modal-head {
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--gl-border);
+}
+
+.gl-modal-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.gl-modal-title { font-size: 1.15rem; font-weight: 700; color: #fff; }
+.gl-modal-sub { font-size: 0.8rem; color: #8a8aa8; margin-top: 2px; }
+
+.gl-close {
+    background: rgba(255, 255, 255, 0.06);
+    border: none;
+    color: #ccc;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    font-size: 1.2rem;
+    cursor: pointer;
+}
+
+.gl-close:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+
+.gl-search {
+    width: 100%;
+    padding: 12px 14px 12px 40px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.05) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238a8aa8' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 14px center;
+    color: #fff;
+    font-size: 0.95rem;
+}
+
+.gl-search:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.25); }
+
+.gl-results { overflow-y: auto; padding: 8px; flex: 1; }
+
+.gl-empty {
+    padding: 34px 16px;
+    text-align: center;
+    color: #8a8aa8;
+    font-size: 0.9rem;
+}
+
+.gl-result {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px;
+    border-radius: 10px;
+}
+
+.gl-result:hover { background: rgba(255, 255, 255, 0.05); }
+
+.gl-thumb {
+    width: 40px;
+    height: 54px;
+    border-radius: 6px;
+    object-fit: cover;
+    background: linear-gradient(135deg, #2a2a4a, #1a1a3e);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+}
+
+.gl-result-info { flex: 1; min-width: 0; }
+
+.gl-result-name {
+    color: #eee;
+    font-size: 0.92rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.gl-result-stores { display: flex; gap: 4px; margin-top: 4px; }
+.gl-result-stores img { width: 16px; height: 16px; border-radius: 3px; }
+
+.gl-add {
+    flex-shrink: 0;
+    min-width: 84px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(102, 126, 234, 0.6);
+    background: rgba(102, 126, 234, 0.15);
+    color: #c7d0ff;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.gl-add:hover { background: rgba(102, 126, 234, 0.3); }
+.gl-add.done { background: #667eea; border-color: #667eea; color: #fff; }
+.gl-add.done:hover { background: #e05561; border-color: #e05561; }
+.gl-add[disabled] { opacity: 0.5; cursor: wait; }
+.gl-add .t-done, .gl-add .t-remove, .gl-add.done .t-add { display: none; }
+.gl-add.done .t-done { display: inline; }
+@media (hover: hover) {
+    .gl-add.done:hover .t-done { display: none; }
+    .gl-add.done:hover .t-remove { display: inline; }
+}
+
+.gl-modal-foot {
+    padding: 12px 20px;
+    border-top: 1px solid var(--gl-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.82rem;
+    color: #8a8aa8;
+}
+
+.gl-done-btn {
+    padding: 9px 20px;
+    border-radius: 8px;
+    border: none;
+    background: linear-gradient(90deg, #667eea, #764ba2);
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* ---------- Toast ---------- */
+.gl-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    transform: translate(-50%, 20px);
+    z-index: 2500;
+    background: #24254a;
+    border: 1px solid var(--gl-border);
+    color: #fff;
+    padding: 11px 18px;
+    border-radius: 999px;
+    font-size: 0.88rem;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+.gl-toast.show { opacity: 1; transform: translate(-50%, 0); }
+.gl-toast.error { border-color: rgba(224, 85, 97, 0.6); }
+
+/* "Add games" button used on collection pages */
+.gl-add-games-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: 8px;
+    border: none;
+    background: linear-gradient(90deg, #667eea, #764ba2);
+    color: #fff;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.gl-add-games-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(102, 126, 234, 0.35); }
+.gl-add-games-btn svg { width: 16px; height: 16px; }

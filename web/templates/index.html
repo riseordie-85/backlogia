@@ -1366,6 +1366,21 @@
             color: #f44336;
         }
     </style>
+    <link rel="stylesheet" href="/static/css/game_lists.css">
+    <style>
+        /* Compact, swipeable nav on phones */
+        @media (max-width: 640px) {
+            .top-nav { gap: 14px; padding-left: 14px !important; padding-right: 0 !important; }
+            .nav-brand { font-size: 0 !important; gap: 0 !important; flex-shrink: 0; }
+            .nav-links {
+                flex: 1; min-width: 0; justify-content: flex-start; gap: 20px !important;
+                overflow-x: auto; white-space: nowrap; scrollbar-width: none; padding-right: 16px;
+                -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+                mask-image: linear-gradient(to right, #000 85%, transparent);
+            }
+            .nav-links::-webkit-scrollbar { display: none; }
+        }
+    </style>
 </head>
 <body>
     <nav class="top-nav">
@@ -1373,6 +1388,7 @@
         <div class="nav-links">
             <a href="/" class="nav-link">Discover</a>
             <a href="/library" class="nav-link active">Library</a>
+            <a href="/playing" class="nav-link">Playing</a>
             <a href="/collections" class="nav-link">Collections</a>
             <a href="/random" class="nav-link random">Random</a>
             <a href="/settings" class="nav-link">Settings</a>
@@ -1615,6 +1631,7 @@
             {% set game = grouped_game.primary %}
             <a href="/game/{{ grouped_game.game_ids[0] }}" class="game-card"
                data-game-ids="{{ grouped_game.game_ids|join(',') }}"
+               data-collection-ids="{{ grouped_game.collection_ids|join(',') }}"
                data-genres-override="{{ game.genres_override or '' }}"
                data-genres="{{ game.genres or '' }}"
                data-playtime-label="{{ game.playtime_label or '' }}"
@@ -2333,6 +2350,9 @@
     </script>
 
     <script src="/static/js/edit_modal.js"></script>
+    <script>window.GL_STATUSES = {{ status_map|tojson }};</script>
+    <script src="/static/js/game_lists.js"></script>
+    <script>GameLists.initCards('#games-grid .game-card', '.game-cover-wrapper');</script>
     <script>
         // Bulk edit from action bar (multi-select mode)
         function openBulkEditModal() {

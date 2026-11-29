@@ -104,6 +104,9 @@ def collection_detail(request: Request, collection_id: int, conn: sqlite3.Connec
 
     # Group games by IGDB ID (like the library page)
     grouped_games = group_games_by_igdb(games)
+    from .game_lists import get_memberships, get_status_collections, group_collection_ids
+    group_collection_ids(grouped_games, get_memberships(conn))
+    status_map = get_status_collections(conn)
 
     return templates.TemplateResponse(
         request, "collection_detail.html",
@@ -111,6 +114,7 @@ def collection_detail(request: Request, collection_id: int, conn: sqlite3.Connec
             "request": request,
             "collection": dict(collection),
             "games": grouped_games,
+            "status_map": status_map,
             "parse_json": parse_json_field
         }
     )

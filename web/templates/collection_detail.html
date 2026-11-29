@@ -486,6 +486,21 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="/static/css/game_lists.css">
+    <style>
+        /* Compact, swipeable nav on phones */
+        @media (max-width: 640px) {
+            .top-nav { gap: 14px; padding-left: 14px !important; padding-right: 0 !important; }
+            .nav-brand { font-size: 0 !important; gap: 0 !important; flex-shrink: 0; }
+            .nav-links {
+                flex: 1; min-width: 0; justify-content: flex-start; gap: 20px !important;
+                overflow-x: auto; white-space: nowrap; scrollbar-width: none; padding-right: 16px;
+                -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+                mask-image: linear-gradient(to right, #000 85%, transparent);
+            }
+            .nav-links::-webkit-scrollbar { display: none; }
+        }
+    </style>
 </head>
 <body>
     <nav class="top-nav">
@@ -493,6 +508,7 @@
         <div class="nav-links">
             <a href="/" class="nav-link">Discover</a>
             <a href="/library" class="nav-link">Library</a>
+            <a href="/playing" class="nav-link">Playing</a>
             <a href="/collections" class="nav-link active">Collections</a>
             <a href="/random" class="nav-link random">Random</a>
             <a href="/settings" class="nav-link">Settings</a>
@@ -506,6 +522,10 @@
             <div class="collection-header-top">
                 <h1 class="collection-title">{{ collection.name }}</h1>
                 <div class="collection-actions">
+                    <button class="gl-add-games-btn" onclick="openAddGames()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                        Add games
+                    </button>
                     <button class="btn btn-secondary" onclick="openEditModal()">Edit</button>
                     <button class="btn btn-danger" onclick="deleteCollection()">Delete</button>
                 </div>
@@ -523,16 +543,20 @@
         <div class="games-grid">
             {% for grouped_game in games %}
             {% set game = grouped_game.primary %}
-            <div class="game-card" data-game-id="{{ grouped_game.game_ids[0] }}">
+            <div class="game-card" data-game-id="{{ grouped_game.game_ids[0] }}"
+                 data-game-ids="{{ grouped_game.game_ids|join(',') }}"
+                 data-collection-ids="{{ grouped_game.collection_ids|join(',') }}">
                 <a href="/game/{{ grouped_game.game_ids[0] }}" style="text-decoration: none; color: inherit;">
                     {% set cover_url = game.cover_url_override or game.igdb_cover_url or game.cover_image %}
+                    <div class="game-cover-wrapper">
                     {% if cover_url %}
                     <img src="{{ cover_url }}" alt="{{ game.name }}" class="game-cover" loading="lazy"
                          onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
-                    <div class="game-cover-placeholder" style="display:none;">+</div>
+                    <div class="game-cover-placeholder" style="display:none;">🎮</div>
                     {% else %}
-                    <div class="game-cover-placeholder">+</div>
+                    <div class="game-cover-placeholder">🎮</div>
                     {% endif %}
+                    </div>
                     <div class="game-info">
                         <div class="game-title">{{ game.name or 'Unknown Game' }}</div>
                         <div class="game-meta">
@@ -551,7 +575,7 @@
                         </div>
                     </div>
                 </a>
-                <button class="remove-btn" onclick="removeGame({{ grouped_game.game_ids[0] }}, this)">Remove</button>
+                <button class="remove-btn" onclick="removeGame([{{ grouped_game.game_ids|join(',') }}], this)">Remove</button>
             </div>
             {% endfor %}
         </div>
@@ -559,8 +583,11 @@
         <div class="empty-state">
             <div class="empty-state-icon">+</div>
             <h2 class="empty-state-title">No games in this collection</h2>
-            <p class="empty-state-desc">Browse your library and add games to this collection.</p>
-            <a href="/library" class="btn btn-primary">Go to Library</a>
+            <p class="empty-state-desc">Search your library and add games to this collection.</p>
+            <button class="gl-add-games-btn" onclick="openAddGames()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                Add games
+            </button>
         </div>
         {% endif %}
     </div>
@@ -673,32 +700,23 @@
             });
         }
 
-        function removeGame(gameId, btn) {
+        function removeGame(gameIds, btn) {
             btn.disabled = true;
             btn.textContent = 'Removing...';
 
-            fetch(`/api/collections/${collectionId}/games/${gameId}`, {
-                method: 'DELETE'
+            fetch(`/api/collections/${collectionId}/games/remove`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ game_ids: gameIds })
             })
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    // Remove the card with animation
-                    const card = btn.closest('.game-card');
-                    card.style.transition = 'opacity 0.3s, transform 0.3s';
-                    card.style.opacity = '0';
-                    card.style.transform = 'scale(0.8)';
-                    setTimeout(() => {
-                        card.remove();
-                        // Check if no more games
-                        if (document.querySelectorAll('.game-card').length === 0) {
-                            location.reload();
-                        }
-                    }, 300);
+                    fadeOutCard(btn.closest('.game-card'));
                 } else {
                     btn.disabled = false;
                     btn.textContent = 'Remove';
-                    showStatus(data.error || 'Failed to remove game', 'error');
+                    showStatus(data.error || data.detail || 'Failed to remove game', 'error');
                 }
             })
             .catch(error => {
@@ -708,6 +726,33 @@
             });
         }
 
+        function fadeOutCard(card) {
+            card.style.transition = 'opacity 0.3s, transform 0.3s';
+            card.style.opacity = '0';
+            card.style.transform = 'scale(0.8)';
+            setTimeout(() => {
+                card.remove();
+                if (document.querySelectorAll('.game-card').length === 0) {
+                    location.reload();
+                }
+            }, 300);
+        }
+
+        function openAddGames() {
+            GameLists.openPicker({
+                collectionId: collectionId,
+                title: 'Add games',
+                subtitle: 'to ' + {{ collection.name|tojson }},
+                onClose: () => location.reload()
+            });
+        }
+
+        // If this collection is Now Playing / Up Next / Completed, a status change can move a game out
+        document.addEventListener('gl:changed', e => {
+            const ids = (e.detail.card.dataset.collectionIds || '').split(',').map(Number);
+            if (!ids.includes(collectionId)) fadeOutCard(e.detail.card);
+        });
+
         // Handle Escape key
         document.addEventListener('keydown', function(e) {
             if (e.key === 'Escape') {
@@ -716,5 +761,8 @@
         });
     </script>
     {% include '_footer.html' %}
+    <script>window.GL_STATUSES = {{ status_map|tojson }};</script>
+    <script src="/static/js/game_lists.js"></script>
+    <script>GameLists.initCards('.games-grid .game-card', '.game-cover-wrapper');</script>
 </body>
 </html>

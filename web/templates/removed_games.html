@@ -308,6 +308,20 @@
             }
         }
     </style>
+    <style>
+        /* Compact, swipeable nav on phones */
+        @media (max-width: 640px) {
+            .top-nav { gap: 14px; padding-left: 14px !important; padding-right: 0 !important; }
+            .nav-brand { font-size: 0 !important; gap: 0 !important; flex-shrink: 0; }
+            .nav-links {
+                flex: 1; min-width: 0; justify-content: flex-start; gap: 20px !important;
+                overflow-x: auto; white-space: nowrap; scrollbar-width: none; padding-right: 16px;
+                -webkit-mask-image: linear-gradient(to right, #000 85%, transparent);
+                mask-image: linear-gradient(to right, #000 85%, transparent);
+            }
+            .nav-links::-webkit-scrollbar { display: none; }
+        }
+    </style>
 </head>
 <body>
     <nav class="top-nav">
@@ -315,6 +329,7 @@
         <div class="nav-links">
             <a href="/" class="nav-link">Discover</a>
             <a href="/library" class="nav-link">Library</a>
+            <a href="/playing" class="nav-link">Playing</a>
             <a href="/collections" class="nav-link">Collections</a>
             <a href="/random" class="nav-link random">Random</a>
             <a href="/settings" class="nav-link">Settings</a>

@@ -13,6 +13,7 @@ from fastapi.templating import Jinja2Templates
 from ..dependencies import get_db
 from ..utils.filters import EXCLUDE_HIDDEN_FILTER, EXCLUDE_DUPLICATES_FILTER, PLAYTIME_LABELS
 from ..utils.helpers import parse_json_field, get_store_url, group_games_by_igdb, escape_like
+from .game_lists import get_memberships, get_status_collections, group_collection_ids
 
 router = APIRouter()
 templates = Jinja2Templates(directory=Path(__file__).parent.parent / "templates")
@@ -188,6 +189,10 @@ def library(
     with_values.sort(key=get_sort_key, reverse=reverse)
     grouped_games = with_values + without_values
 
+    # Collection membership per card (for the quick Playing / Up Next / Completed buttons)
+    group_collection_ids(grouped_games, get_memberships(conn))
+    status_map = get_status_collections(conn)
+
     # Get store counts for filters (exclude duplicates and hidden)
     cursor.execute("SELECT store, COUNT(*) FROM games WHERE 1=1" + EXCLUDE_HIDDEN_FILTER + " GROUP BY store")
     store_counts = dict(cursor.fetchall())
@@ -236,6 +241,7 @@ def library(
         {
             "request": request,
             "games": grouped_games,
+            "status_map": status_map,
             "store_counts": store_counts,
             "genre_counts": genre_counts,
             "total_count": total_count,
