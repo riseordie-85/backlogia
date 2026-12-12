@@ -41,12 +41,12 @@ def _imported_store_url(store, extra_data):
         data = json.loads(extra_data) if isinstance(extra_data, str) else (extra_data or {})
     except (json.JSONDecodeError, TypeError):
         return None
-    if data.get("source") != "spreadsheet":
+    if data.get("source") not in ("spreadsheet", "manual"):
         return None
     if data.get("store_url"):
         return data["store_url"]
     rows = data.get("rows") or []
-    name = None
+    name = data.get("name")
     for row in rows:
         for key in ("Title", "Name", "Game"):
             if row.get(key):
@@ -71,7 +71,7 @@ def get_store_url(store, store_id, extra_data=None):
     if not store_id:
         return None
 
-    if str(store_id).startswith("xl-") or store in ("nintendo", "playstation", "other"):
+    if str(store_id).startswith(("xl-", "manual-")) or store in ("nintendo", "playstation", "other"):
         return _imported_store_url(store, extra_data)
 
     if store == "steam":

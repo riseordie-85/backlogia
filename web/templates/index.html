@@ -124,6 +124,23 @@
             border: 1px solid rgba(102, 126, 234, 0.25);
         }
 
+        .add-game-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border-radius: 20px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            color: #fff;
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+
+        .add-game-pill svg { width: 14px; height: 14px; }
+        .add-game-pill:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(102, 126, 234, 0.35); }
+
         .summary-stat .value {
             font-size: 1.1rem;
             font-weight: 700;
@@ -1404,6 +1421,10 @@
                         <span class="value">{{ total_count }}</span>
                         <span class="label">Games</span>
                     </div>
+                    <a href="/add-game" class="add-game-pill" title="Add a game by hand">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                        Add game
+                    </a>
                 </div>
                 <div class="stats-divider"></div>
                 <div class="store-stats">

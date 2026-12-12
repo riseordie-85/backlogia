@@ -29,6 +29,7 @@ from .routes.settings import router as settings_router
 from .routes.jobs import router as jobs_router
 from .routes.spreadsheet_import import router as spreadsheet_import_router
 from .routes.game_lists import router as game_lists_router
+from .routes.add_game import router as add_game_router
 
 
 def init_database():
@@ -111,3 +112,4 @@ app.include_router(collections_router)
 app.include_router(jobs_router)
 app.include_router(spreadsheet_import_router)
 app.include_router(game_lists_router)
+app.include_router(add_game_router)

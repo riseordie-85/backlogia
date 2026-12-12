@@ -327,6 +327,7 @@
                 {% for sec in sections %}
                 <a class="stat-pill" href="#{{ sec.status }}"><span class="dot" style="background: var(--gl-{{ sec.status }})"></span><strong>{{ sec.games|length }}</strong> {{ sec.label }}</a>
                 {% endfor %}
+                <a class="lists-btn" href="/add-game" style="text-decoration:none">+ New game</a>
                 <button class="lists-btn" type="button" onclick="toggleSetup()">⚙ Lists</button>
             </div>
         </div>
